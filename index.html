@@ -25,16 +25,134 @@ section.haunted svg{animation:dread 1.6s ease-out forwards}
 @keyframes dread{0%{transform:scale(1)}18%{transform:scale(1.11);filter:brightness(.4) sepia(1)}100%{transform:scale(1);filter:brightness(.91)}}
 section.haunted{box-shadow:inset 0 0 70px #720609}
 @media(prefers-reduced-motion:reduce){section svg,section.haunted svg{animation:none}}
+#scares{font-size:10px;height:40px}header{padding:8px 3%;gap:4px;font-size:12px;letter-spacing:1px}header button{padding:0 6px}
+.calm section.haunted svg{animation:none}
+@media(max-width:345px){#scares,#sound{letter-spacing:0}header{font-size:10px}}
+body{background:radial-gradient(ellipse,#24191a,#060609 73%)}
+main{background:linear-gradient(110deg,#1c1b1b,#0d1012);box-shadow:0 0 80px #000}
+#progress{display:flex;gap:4px;padding:5px 4%;background:#070709}
+#progress i{flex:1;height:4px;background:#493d33}
+#progress .current{background:#f7d294}#progress .done{background:#cd5142;box-shadow:0 0 6px #ac241e}
+footer{background:radial-gradient(ellipse at top,#2e2020,#100f10 77%);padding-top:10px}
+header button,nav button{border-radius:2px;background:linear-gradient(#302b28,#191618)}
+#yes{background:linear-gradient(#f7d89d,#c39454)}
+h1{color:#ffdfae;text-shadow:0 2px 15px #a32a1e}
+.negative{filter:invert(1) hue-rotate(20deg)}
+.crossing{animation:walk 5s ease-in-out infinite alternate}
+.approach{animation:near 6s ease-in-out infinite alternate}
+.stride{animation:steps 1.2s ease-in-out infinite}
+@keyframes steps{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+@keyframes walk{0%{transform:translate(-121px,0)}50%{transform:translate(0,-9px)}100%{transform:translate(121px,0)}}
+@keyframes near{0%{transform:translate(0,-14px) scale(.56)}100%{transform:translate(0,44px) scale(1.65)}}
+@media(prefers-reduced-motion:reduce){.crossing,.stride,.approach{animation:none}.approach{transform:scale(1.45)}}
+@media(max-height:540px){#progress{display:none}}
+@media(max-height:640px){footer{padding-block:6px}p{font-size:13px;margin:4px auto}h1{font-size:19px}nav button{height:42px}}
 #apk{display:block;color:#edc787;padding:13px 0;font:bold 14px system-ui}#apk[hidden]{display:none}</style>
-<main><header><span id=status></span><button id=sound>♪ MUTE</button></header><section id=hall></section><footer><small id=tag></small><h1 id=title></h1><p id=desc></p><nav><button id=no>↓ RETREAT</button><button id=yes></button></nav><a id="apk" href="./Elevator13.apk" download="Elevator13.apk">↓ Download Android APK · v1.1 · 88 KB</a></footer></main>
+<main><header><span id=status></span><button id=scares>JUMPS ON</button><button id=sound>♪ MUTE</button></header><div id="progress" aria-hidden="true"></div><section id=hall></section><footer><small id=tag></small><h1 id=title></h1><p id=desc></p><nav><button id=no>↓ RETREAT</button><button id=yes></button></nav><a id="apk" href="./Elevator13.apk?v=1.2" download="Elevator13.apk">↓ Download Android APK · v1.2 · 92 KB</a></footer></main>
 <script>
 const $=id=>document.getElementById(id),repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
 const changes=['','The clock showed nine instead of three.','The exit sign read STAY.','Someone stood beneath the clock.','The carpet turned blue.','The west door vanished.','The portrait opened an eye.','The ceiling lost a light.','The clock disappeared.','A second moon appeared.','The east door was ajar.','Footprints crossed the rug.','The exit sign went dark.','The mountains hung upside down.']
+changes.push('Something was crawling down the ceiling.','A pale face peered from behind the left door.','The exit sign began to bleed.','Hands reached up through the carpet.','The clock grew teeth.','A shadow stretched toward you.','Someone scratched a tally into the right door.','Eyes watched from the walls.','A black ribbon hung from the ceiling.','The far wall cracked open.','A pale visitor hung upside down.','An eye stared through the floor.','A handprint appeared on the left door.','A red moon eclipsed the painting.','The hallway filled with moths.','A figure in a veil stood at the right door.','A warning appeared across the carpet.','A crooked ladder led into the ceiling.','Something was chained to the left wall.')
+let palette=0,historyRuns=[],run=[],quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
+try{const saved=JSON.parse(localStorage.getItem('lift12'));if(saved){palette=saved.palette;historyRuns=saved.runs;quiet=quiet||saved.quiet}}catch{}
+function saveRun(){try{localStorage.setItem('lift12',JSON.stringify({palette,runs:historyRuns,quiet}))}catch{}}
+function scares(){
+ $('scares').textContent=quiet?'JUMPS OFF':'JUMPS ON'
+ document.body.classList.toggle('calm',quiet)
+}
+$('scares').onclick=()=>{quiet=!quiet;scares();saveRun()}
+scares()
+function pick(list){return list.splice(Math.floor(Math.random()*list.length),1)[0]}
+changes.push('A long-legged visitor walked across the hall.','The whole lift turned upside down.','The light turned into a photographic negative.','A face hid in the wallpaper by the right door.','A face looked out of the moon.','Someone walked towards you from the painting.','A small face peered through the top of the left door.','An eye watched from the ceiling light.','Two fingers curled around the painting.','The right doorknob became an eye.','A thin shadow crept under the left door.','The clock hands were missing.','A moth rested on the exit sign.')
+const tiers=[
+ [3,4,5,6,14,17,19,24,25,29,30,33,34,35,38],
+ [2,7,8,9,10,11,12,13,15,16,18,21,22,23,28,31,32],
+ [1,20,26,27,36,37,39,40,41,42,43,44,45]
+]
+function deal(){
+ palette=(palette+1+Math.floor(Math.random()*5))%6
+ const recent=historyRuns.flat()
+ run=[]
+ tiers.forEach((tier,index)=>{
+  const pool=tier.filter(id=>!recent.includes(id))
+  const slots=Array(index===2?5:4).fill(0)
+  const free=slots.map((_,i)=>i)
+  const count=index===2||Math.random()<.6?3:2
+  for(let i=0;i<count;i++)slots[pick(free)]=pick(pool)
+  run.push(...slots)
+ })
+ historyRuns=[run.filter(Boolean),...historyRuns].slice(0,2)
+ saveRun()
+}
+function walker(near){
+ const leg=s=>'<g class="stride" style="animation-delay:'+s+'s">'+line('M0 0L5 39 -4 83 8 84','#09090c',9)+'</g>'
+ return '<g transform="translate(200 300)"><g class="'+(near?'approach':'crossing')+'"><ellipse cy="88" rx="46" ry="6" opacity=".46"/>'+leg(0)+leg(-.6)+line('M-14 -60L-30 -14 -26 24M14 -60L30 -10 25 30','#08070b',6)+moveArt(0,-83,near ? .78:.61,body)+(near?moveArt(0,-86,.85,eye):'')+'</g></g>'
+}
+function decor(){
+ let dust=repeat(52,i=>'<circle cx="'+(i*83%400)+'" cy="'+(i*137%490)+'" r="'+(.3+i%3*.32)+'" fill="#efdaa9" opacity=".32"/>')
+ let trim=repeat(2,i=>'<g transform="translate('+(400*i)+' 0) scale('+(i?-1:1)+' 1)"><path d="M0 0H17V500H0" fill="url(#brass)"/>'+line('M18 0V500M22 0V500','#957956',1)+repeat(7,j=>'<circle cx="9" cy="'+(27+74*j)+'" r="2" fill="#a28359"/>')+'</g>')
+ return '<g opacity=".45">'+repeat(12,i=>line('M'+(25+i*32)+' 500L'+(150+i*9)+' 334','#140d0b',.7))+'</g>'+trim+dust
+}
+
+const moveArt=(x,y,k,art,r=0)=>'<g transform="translate('+x+' '+y+') rotate('+r+') scale('+k+')">'+art+'</g>'
+const line=(d,c='#09090d',w=3)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" fill="none"/>'
+const eye='<path d="M-19 0Q0 -17 19 0Q0 14 -19 0" fill="#ebd9b5"/><circle r="7" fill="#981920"/><circle cx="1" r="4"/><circle cx="-2" cy="-2" r="1.5" fill="white"/>'
+const face='<path fill="#09090d" d="M-50 80Q-37 34 -44 0C-50 -81 49 -81 44 0L51 87 26 54 -31 67Z"/><path fill="url(#skin)" d="M-32 -18Q0 -55 32 -16L26 15Q0 82 -27 14Z"/>'+
+ [-1,1].map(s=>'<g transform="scale('+s+' 1)"><path d="M4 -3Q12 -19 26 -10L21 1 16 5 13 21 11 2Z"/><circle cx="15" cy="-5" r="1.8" fill="#fff6bf"/>'+line('M28 -28L13 -16 10 -25 0 -13','#493c3b',1)+'</g>').join('')+
+ '<path d="M-20 11Q0 22 20 11Q0 56 -20 11" fill="#21060b"/>'+repeat(9,i=>line('M'+(-12+i*3)+' 17v'+(4+i%3),'#cbbb9c',1.6))
+const hand='<path fill="#110f14" d="M-9 31L-12 7 -25 -11 -20 -13 -10 -4 -15 -31 -10 -33 -4 -11 -4 -40 1 -41 3 -11 8 -36 13 -33 9 -5 19 -24 23 -20 12 11 9 31Z"/>'
+const body='<path d="M-43 143L-27 34Q0 14 27 34L45 143Z" fill="#0b0910"/>'+face
+function haunt(a){
+ const side=palette%2?1:-1
+ switch(a){
+ case 14:return moveArt(200,84,.79,'<ellipse rx="19" ry="32"/>'+[-1,1].map(s=>'<g transform="scale('+s+' 1)">'+repeat(4,i=>line('M8 '+(i*9-16)+'L'+(42+i*11)+' '+(i*23-48)+' l19 30'))+'</g>').join('')+moveArt(0,25,.42,face))
+ case 15:return moveArt(97,224,.5,face)
+ case 16:return repeat(9,i=>line('M'+(176+i*6)+' 170v'+(14+(i*31)%66),'#780d1b',3))
+ case 17:return repeat(5,i=>moveArt(141+i*29,413+i%2*29,.7+i*.08,hand,i*12-24))
+ case 18:return moveArt(200,199,1,'<circle r="19"/>'+repeat(13,i=>moveArt(0,0,1,'<path d="M-4 -18H4L0 -6Z" fill="#eddac0"/>',i*360/13)))
+ case 19:return '<path d="M188 330L176 388 86 464 162 425 112 500H288L234 425 311 465 226 383 212 330Z" opacity=".87"/>'
+ case 20:return line('M320 211v54M329 216v54M338 220v54M347 225v54M315 257l37 -29','#dbad83',3)
+ case 21:return repeat(10,i=>moveArt(i%2?286:114,172+Math.floor(i/2)*36,.75,eye,i*7-30))
+ case 22:return line('M142 0Q114 107 155 161T145 304','#0c0911',12)
+ case 23:return '<path d="M159 145L200 216 185 250 234 332 198 258 221 211Z"/>'+line('M191 238L160 214 135 220M209 226L238 190 263 185')
+ case 24:return moveArt(200,117,.92,body,180)
+ case 25:return moveArt(200,420,3.8,eye)
+ case 26:return moveArt(63,218,.75,hand,-10)
+ case 27:return '<circle cx="214" cy="249" r="15" fill="#e02123"/><circle cx="211" cy="246" r="12" fill="#150909"/>'
+ case 28:return repeat(22,i=>moveArt(101+(i*79)%202,101+(i*61)%212,.6+i%4*.23,'<path d="M0 0Q-16 -18 -8 4L0 7 9 4Q16 -18 0 0"/>',i*19))
+ case 29:return moveArt(303,271,.86,body)
+ case 30:return '<text x="200" y="428" fill="#f4dfbc" text-anchor="middle" font-size="38" font-family="serif">RUN</text>'
+ case 31:return line('M84 0L162 143M146 0L185 143'+repeat(6,i=>'M'+(93+12*i)+' '+(16+22*i)+'h'+(57-i*6)),'#100b0d',5)
+ case 32:return repeat(13,i=>'<ellipse cx="'+(12+i*5)+'" cy="'+(127+i*10)+'" rx="6" ry="9" stroke="#999388" stroke-width="3" fill="none"/>')+moveArt(79,274,.64,face)
+ case 33:return walker(false)
+ case 36:return '<g opacity=".69">'+moveArt(287,243,.38,face)+'</g>'
+ case 37:return moveArt(214,248,.21,face)
+ case 38:return walker(true)
+ case 39:return moveArt(61,179,.32,face,12)
+ case 40:return moveArt(200,44,1,eye)
+ case 41:return line('M162 260q-14 -1 -14 10l12 1M161 274q-13 0 -11 7l11 1','#c3ad86',5)
+ case 42:return moveArt(325,274,.65,eye)
+ case 43:return '<path d="M40 416L87 377 150 405 86 408 110 437Z" opacity=".85"/>'
+ case 44:return '<circle cx="200" cy="199" r="18" fill="#ecd8ab"/>'
+ case 45:return '<path d="M223 161Q198 139 206 164L222 168 236 166Q244 140 223 161"/>'
+ default:return ''
+ }
+}
+function fright(){
+ if(quiet)return
+ const g=document.createElementNS('http://www.w3.org/2000/svg','g')
+ g.innerHTML='<rect width="400" height="500" fill="#060508" opacity=".85"/>'+moveArt(200,240,3.7,pick([face,body,face]),Math.random()*24-12)
+ $('hall').querySelector('svg').append(g)
+ g.animate([{opacity:0,transform:'scale(.35)'},{opacity:1,transform:'scale(1.3)',offset:.25},{opacity:0,transform:'scale(1.6)'}],{duration:1050,fill:'forwards'})
+ g.style.transformOrigin='200px 240px'
+ setTimeout(()=>g.remove(),1100)
+}
+
 function draw(a){
 const rect=(x,y,w,h,c,s='none')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" stroke="'+s+'"/>'
 const lamp=(x,y,r)=>'<g transform="translate('+x+' '+y+') scale('+r+')"><circle r="90" fill="url(#glow)"/>'+rect(-17,-5,34,10,'#fff6cc','#cda561')+'</g>'
 $('hall').innerHTML=`<svg viewBox="0 0 400 500" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-<defs>
+<defs><linearGradient id="brass"><stop stop-color="#100e0b"/><stop offset=".7" stop-color="#594530"/><stop offset="1" stop-color="#191710"/></linearGradient><radialGradient id="skin" cx=".4" cy=".35" r=".7"><stop stop-color="#e1d9b6"/><stop offset=".64" stop-color="#8c8273"/><stop offset="1" stop-color="#2c2024"/></radialGradient>
 <linearGradient id="wall"><stop stop-color="#142323"/><stop offset=".5" stop-color="#547168"/><stop offset="1" stop-color="#142323"/></linearGradient>
 <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#d6ad78"/><stop offset="1" stop-color="#302520"/></linearGradient>
 <radialGradient id="glow"><stop stop-color="#ffce73" stop-opacity=".62"/><stop offset="1" stop-color="#ffce73" stop-opacity="0"/></radialGradient>
@@ -44,19 +162,19 @@ $('hall').innerHTML=`<svg viewBox="0 0 400 500" preserveAspectRatio="none" xmlns
 <path d="M0 0L135 145M0 15L135 151M0 442L135 324" stroke="#957049" stroke-width="4"/>
 ${[0,1,2].map(i=>lamp(20+i*44,176+i*9,.75-i*.15)).join('')}</g>
 <g id="door"><path d="M39 416V121L87 161V377Z" fill="#281a17" stroke="#b89055" stroke-width="4"/><path d="M48 390V147L79 169V365Z" fill="none" stroke="#744732" stroke-width="3"/><circle cx="75" cy="274" r="5" fill="#ffc574"/></g>
-</defs>
+</defs><g class="${a===35?'negative':''}" transform="${a===34?'rotate(180 200 250)':'rotate(0)'}">
 ${rect(0,0,400,500,'url(#wall)')+rect(0,0,400,500,'url(#paper)')}
 <path d="M0 0H400L265 145H135Z" fill="#202b2b"/>
 <path d="M0 464L135 331H265L400 464V500H0Z" fill="url(#floor)"/>
 ${[340,355,379,413,460].map(y=>rect(0,y,400,1,'#392e23')).join('')}
-<path d="M157 331H243L333 500H67Z" fill="${a===4?'#144b80':'#751e24'}" stroke="#e3a761" stroke-width="4"/>
+<path d="M157 331H243L333 500H67Z" fill="${a===4?'#144b80':['#751e24','#27443d','#552140'][palette%3]}" stroke="#e3a761" stroke-width="4"/>
 <path d="M164 331L87 500M236 331L313 500" stroke="#e3a761" stroke-width="2"/>
 ${repeat(7,i=>'<path transform="translate(200 '+(338+i*i*4)+') scale('+(.25+i*.17)+')" d="M-34 0L0 -9 34 0 0 9Z" fill="none" stroke="#ce9253"/>')}
 <use href="#side"/><use href="#side" transform="translate(400) scale(-1 1)"/>
 ${a===5?'':'<use href="#door"/>'}
 ${a===10?'<path d="M361 416V121L313 161V377Z" fill="black" stroke="#cdad70"/><path d="M361 416V121L340 141V397Z" fill="#45271c"/>':'<use href="#door" transform="translate(400) scale(-1 1)"/>'}
 ${lamp(200,44,1.9)+(a===7?'':lamp(200,97,1))+lamp(200,128,.55)}
-${rect(135,145,130,186,'#42554d','#b18955')+rect(136,266,128,64,'#2e211a','#bb935b')}
+${rect(135,145,130,186,palette<3?'#42554d':'#493948','#b18955')+rect(136,266,128,64,'#2e211a','#bb935b')}
 ${a===12?'':rect(173,151,54,19,'#075447','#8de5b0')+'<text x="200" y="165" text-anchor="middle" fill="#bcffd9" font-family="monospace" font-size="14">'+(a===2?'STAY':'EXIT')+'</text>'}
 ${a===8?'':`<circle cx="200" cy="199" r="20" fill="#ecd8ab" stroke="#392419" stroke-width="4"/><path d="M200 183V199h${a===1?-13:13}" stroke="#251b17" stroke-width="3" fill="none"/>`}
 ${rect(158,229,84,61,'#271c16','#edbe70')+rect(163,234,74,51,'#244349','#b98c55')}
@@ -66,9 +184,9 @@ ${a===6?'<path d="M165 260Q200 227 235 260Q200 293 165 260" fill="#ffeece"/><cir
 ${a===3?'<ellipse cx="200" cy="239" rx="11" ry="15"/><path d="M180 335L183 258Q200 240 217 258L220 335Z"/><path stroke="white" d="M194 239h3m6 0h3"/>':''}
 ${a===11?repeat(6,i=>'<ellipse cx="'+(172+i*12)+'" cy="'+(365+i*15)+'" rx="6" ry="12" transform="rotate(-24 '+(172+i*12)+' '+(365+i*15)+')"/>'):''}
 ${rect(0,0,400,500,'url(#shade)')}
-</svg>`
+${decor()}${haunt(a)}</g></svg>`
 }
-let floor=0,best=0,mode='intro',anomaly=0,deck=[],busy=false,audio,on=false
+let floor=0,best=0,mode='intro',anomaly=0,busy=false,audio,on=false
 try{best=Number(localStorage.best)||0}catch{}
 // Thirteen Steps — original music-box score over a detuned D pedal.
 let master,beat=0,when=0,timer,enabled=true
@@ -98,6 +216,11 @@ function schedule(){
   if(beat%2===0&&danger>.2){
    voice(126,t,.24,.16*danger,.018,46)
    voice(111,t+.19,.21,.12*danger,.015,50)
+  }
+  if(beat%8===4&&mode==='play'){
+   const f=85+Math.random()*43
+   voice(f,t,2.6,.071,.6,f*.66,'triangle')
+   voice(f*2.06,t+.13,2.1,.045,.4,f*1.61)
   }
   if(beat%12===10&&mode==='play'){
    for(const delay of [0,.23,.75])voice(245,t+delay,.18,.04,.005,81,'triangle')
@@ -129,7 +252,7 @@ function tone(f){
  if(!on)return
  const t=audio.currentTime+.01
  if(f===65){
-  voice(180,t,2,.26,.04,37,'triangle')
+  if(!quiet)voice(421,t,.8,.07,.06,112,"triangle");voice(180,t,2,.26,.04,37,'triangle')
   voice(310,t,1.7,.12,.15,83)
   voice(321,t,1.9,.09,.14,84)
  }else if(f===880)[587,740,880,1175].forEach((n,i)=>bell(n,t+i*.25,.1))
@@ -137,21 +260,21 @@ function tone(f){
  else bell(554,t,.07)
 }
 function show(tag,title,desc,button){document.getElementById("apk").hidden=mode==="play";
+ $('progress').innerHTML=repeat(13,i=>'<i class="'+(i<floor?'done':i===floor?'current':'')+'"></i>')
  $('status').textContent='F '+String(floor).padStart(2,'0')+' / 13'
  $('tag').textContent=tag+'  ·  BEST '+best
  $('title').textContent=title;$('desc').textContent=desc
  $('no').hidden=mode!=='play';$('yes').textContent=button
 }
 function intro(){
- floor=0;mode='intro';draw(0)
- show('REFERENCE FLOOR','ELEVATOR 13','Memorize this hallway. Advance if it looks the same. Retreat if anything changes. Get 13 right in a row.','PLAY IN BROWSER  →')
+ floor=0;mode='intro';deal();draw(0)
+ show('REFERENCE FLOOR','ELEVATOR 13','Study this hallway. Advance if unchanged. Retreat if anything changes. Reach 13. Sudden scares are optional.','PLAY IN BROWSER  →')
 }
 function next(){
  mode='play'
- if(!deck.length)deck=Array.from({length:13},(_,i)=>i+1)
- anomaly=Math.random()<.56?deck.splice(Math.floor(Math.random()*deck.length),1)[0]:0
+ anomaly=run[floor]
  draw(anomaly)
- show('INSPECTION '+(floor+1),'Has anything changed?','Retreat for a change. Advance for the original hallway.','↑ ADVANCE')
+ show(['DUSK','MIDNIGHT','NIGHTMARE'][Math.min(2,Math.floor(floor/4))]+' / '+(floor+1),'Has anything changed?','Retreat for a change. Advance for the original hallway.','↑ ADVANCE')
 }
 function move(fn){
  busy=true;$('hall').className='shut';tone(110)
@@ -162,7 +285,7 @@ function decide(retreat){
  if(mode==='intro')return move(next)
  if(mode!=='play')return move(intro)
  if(Boolean(anomaly)!==retreat){
-  mode='lost';$('hall').className='haunted';tone(65);floor=0
+  mode='lost';$('hall').className='haunted';tone(65);fright();floor=0
   show('RETURNED TO LOBBY','The lift descends',changes[anomaly]||'Nothing changed. This was the original hallway.','REVIEW THE HALL')
   return
  }
@@ -174,4 +297,5 @@ function decide(retreat){
 $('yes').onclick=()=>decide(false);$('no').onclick=()=>decide(true)
 intro()
 </script></html>
+
 
