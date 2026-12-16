@@ -19,8 +19,14 @@ h1{font-weight:400;letter-spacing:2px;margin:6px 0;font-size:clamp(21px,3.4vh,32
 p{margin:6px auto 14px;line-height:1.35;max-width:340px;color:#d1cec1}
 nav button{flex:1}#yes{background:#edc787;color:#201b12} [hidden]{display:none}
 @media(max-height:540px){main{width:100%;display:grid;grid-template-columns:50% 50%;grid-template-rows:auto 1fr}header{grid-column:2}section{grid-area:1/1/3/2}footer{align-self:center}}
-#apk{display:block;color:#edc787;padding:13px 0;font: bold 14px system-ui}#apk[hidden]{display:none}</style>
-<main><header><span id=status></span><button id=sound>SOUND OFF</button></header><section id=hall></section><footer><small id=tag></small><h1 id=title></h1><p id=desc></p><nav><button id=no>↓ RETREAT</button><button id=yes></button></nav><a id="apk" href="./Elevator13.apk" download="Elevator13.apk">↓ Download Android APK · 84 KB</a></footer></main>
+section svg{animation:breathe 8s infinite ease-in-out}
+@keyframes breathe{50%{filter:brightness(.82) saturate(.8)}}
+section.haunted svg{animation:dread 1.6s ease-out forwards}
+@keyframes dread{0%{transform:scale(1)}18%{transform:scale(1.11);filter:brightness(.4) sepia(1)}100%{transform:scale(1);filter:brightness(.91)}}
+section.haunted{box-shadow:inset 0 0 70px #720609}
+@media(prefers-reduced-motion:reduce){section svg,section.haunted svg{animation:none}}
+#apk{display:block;color:#edc787;padding:13px 0;font:bold 14px system-ui}#apk[hidden]{display:none}</style>
+<main><header><span id=status></span><button id=sound>♪ MUTE</button></header><section id=hall></section><footer><small id=tag></small><h1 id=title></h1><p id=desc></p><nav><button id=no>↓ RETREAT</button><button id=yes></button></nav><a id="apk" href="./Elevator13.apk" download="Elevator13.apk">↓ Download Android APK · v1.1 · 88 KB</a></footer></main>
 <script>
 const $=id=>document.getElementById(id),repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
 const changes=['','The clock showed nine instead of three.','The exit sign read STAY.','Someone stood beneath the clock.','The carpet turned blue.','The west door vanished.','The portrait opened an eye.','The ceiling lost a light.','The clock disappeared.','A second moon appeared.','The east door was ajar.','Footprints crossed the rug.','The exit sign went dark.','The mountains hung upside down.']
@@ -64,14 +70,71 @@ ${rect(0,0,400,500,'url(#shade)')}
 }
 let floor=0,best=0,mode='intro',anomaly=0,deck=[],busy=false,audio,on=false
 try{best=Number(localStorage.best)||0}catch{}
-function tone(freq){
- if(!on)return
- const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
- osc.frequency.value=freq;gain.gain.value=.12;gain.gain.exponentialRampToValueAtTime(.001,t+.85)
- osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+.9)
+// Thirteen Steps — original music-box score over a detuned D pedal.
+let master,beat=0,when=0,timer,enabled=true
+const motif=[74,null,81,77,null,76,75,null,69,null,null,null,74,null,81,82,76,null,75,69,null,70,null,null,77,76,null,74,69,null,73,null,67,null,null,null,75,null,76,69,null,70,73,null,74,null,null,null]
+function voice(f,t,d,v,attack=.012,end=f,type='sine'){
+ const o=audio.createOscillator(),g=audio.createGain()
+ o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d)
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+attack);g.gain.exponentialRampToValueAtTime(.00001,t+d)
+ o.connect(g).connect(master);o.start(t);o.stop(t+d+.02)
 }
+function bell(f,t,v){
+ voice(f,t,2.8,v);voice(f*2.013,t,1.1,v*.21);voice(f*3.96,t,.33,v*.09)
+ voice(f*.997,t+.34,2,v*.24)
+}
+function schedule(){
+ if(!on||document.hidden)return
+ if(when<audio.currentTime)when=audio.currentTime+.03
+ while(when<audio.currentTime+.32){
+  const t=when,n=motif[beat%48],danger=mode==='play'?floor/13:0
+  if(beat%6===0){
+   const root=[73.42,73.42,69.3,65.41,73.42,58.27,55,69.3][(beat/6)%8]
+   voice(root,t,6,.16,1.1,root*.988,'triangle')
+   voice(147.6,t,5,.07,.85,146)
+   voice(root*3,t,5,.04,1.3,root*3.04)
+  }
+  if(n&&mode!=='won')bell(440*2**((n-69)/12),t,.082)
+  if(beat%2===0&&danger>.2){
+   voice(126,t,.24,.16*danger,.018,46)
+   voice(111,t+.19,.21,.12*danger,.015,50)
+  }
+  if(beat%12===10&&mode==='play'){
+   for(const delay of [0,.23,.75])voice(245,t+delay,.18,.04,.005,81,'triangle')
+  }
+  beat++;when+=.59-.13*danger
+ }
+}
+function sync(){
+ clearInterval(timer)
+ if(!audio)return
+ if(!on||document.hidden){audio.suspend();return}
+ audio.resume();schedule();timer=setInterval(schedule,95)
+}
+function startSound(){
+ if(!enabled||on)return
+ try{
+  if(!audio){audio=new AudioContext();master=audio.createGain();master.gain.value=.59;master.connect(audio.destination)}
+  on=true;sync()
+ }catch{on=false;enabled=false;$('sound').textContent='NO AUDIO'}
+}
+document.addEventListener('visibilitychange',sync)
 $('sound').onclick=()=>{
- audio ||= new AudioContext();audio.resume();on=!on;$('sound').textContent=on?'SOUND ON':'SOUND OFF';tone(440)
+ enabled=!enabled
+ if(enabled)startSound()
+ else{on=false;sync()}
+ $('sound').textContent=enabled?'♪ MUTE':'♪ UNMUTE'
+}
+function tone(f){
+ if(!on)return
+ const t=audio.currentTime+.01
+ if(f===65){
+  voice(180,t,2,.26,.04,37,'triangle')
+  voice(310,t,1.7,.12,.15,83)
+  voice(321,t,1.9,.09,.14,84)
+ }else if(f===880)[587,740,880,1175].forEach((n,i)=>bell(n,t+i*.25,.1))
+ else if(f===110)voice(105,t,.65,.19,.06,47,'triangle')
+ else bell(554,t,.07)
 }
 function show(tag,title,desc,button){document.getElementById("apk").hidden=mode==="play";
  $('status').textContent='F '+String(floor).padStart(2,'0')+' / 13'
@@ -95,11 +158,11 @@ function move(fn){
  setTimeout(()=>{fn();$('hall').className='';tone(660);setTimeout(()=>busy=false,370)},390)
 }
 function decide(retreat){
- if(busy)return
+ if(busy)return;startSound()
  if(mode==='intro')return move(next)
  if(mode!=='play')return move(intro)
  if(Boolean(anomaly)!==retreat){
-  mode='lost';tone(65);floor=0
+  mode='lost';$('hall').className='haunted';tone(65);floor=0
   show('RETURNED TO LOBBY','The lift descends',changes[anomaly]||'Nothing changed. This was the original hallway.','REVIEW THE HALL')
   return
  }
