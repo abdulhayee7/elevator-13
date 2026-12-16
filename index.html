@@ -73,7 +73,7 @@ footer p{font:14px/1.35 system-ui;color:#c8d0ca}
 #hall.attack canvas{mask-image:radial-gradient(ellipse at center,black 37%,#000b 54%,transparent 75%)}
 
 #roomBar:not([hidden]){position:absolute;top:10%;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:5}#roomBar button{height:40px;min-width:102px;background:#121c1bf2;color:#f6ddac;font:700 13px monospace;border:1px solid #c9b287}#apk{display:block;color:#edc787;padding:13px 0;font:bold 14px system-ui}#apk[hidden]{display:none}</style>
-<main><header><span id=status></span><button id=scares>JUMPS ON</button><button id=sound>♪ MUTE</button></header><div id="progress" aria-hidden="true"></div><section id=hall></section><footer><small id=tag></small><h1 id=title></h1><p id=desc></p><nav><button id=no>↓ RETREAT</button><button id=yes></button></nav><a id="apk" href="./Elevator13.apk?v=5.0" download="Elevator13.apk">↓ Download Android APK · v5.0 · 928 KB</a></footer></main>
+<main><header><span id=status></span><button id=scares>JUMPS ON</button><button id=sound>♪ MUTE</button></header><div id="progress" aria-hidden="true"></div><section id=hall></section><footer><small id=tag></small><h1 id=title></h1><p id=desc></p><nav><button id=no>↓ RETREAT</button><button id=yes></button></nav><a id="apk" href="./Elevator13.apk?v=6.0" download="Elevator13.apk">↓ Download Android APK · v6.0 · 928 KB</a></footer></main>
 <script>/* The MIT License
 
 Copyright © 2010-2023 three.js authors
@@ -357,7 +357,7 @@ let px=0,pz=.38,pan=0,pitch=0,stickX=0,stickY=0,walk=0,lampOn=true,joyID=null,lo
 const pad=document.createElement('div')
 pad.id='pad';pad.innerHTML='<b></b>';H.append(pad)
 const torch=document.createElement('button');torch.id='torch';torch.textContent='LIGHT ON';H.append(torch)
-torch.onclick=()=>{lampOn=!lampOn;torch.textContent=lampOn?'LIGHT ON':'LIGHT OFF';torch.classList.toggle('off',!lampOn);tone(110)}
+torch.onclick=()=>{if(cover>=0)return;lampOn=!lampOn;torch.textContent=lampOn?'LIGHT ON':'LIGHT OFF';torch.classList.toggle('off',!lampOn);tone(110)}
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),keys=new Set()
 function steer(e){
  let b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2
@@ -372,27 +372,29 @@ pad.onlostpointercapture=release
 const view=R.domElement
 view.onpointerdown=e=>{if(lookID!==null)return;lookID=e.pointerId;lx=e.clientX;ly=e.clientY;view.setPointerCapture(lookID)}
 view.onpointermove=e=>{
- if(lookID!==e.pointerId)return
+ if(chasing||leaving||lookID!==e.pointerId)return
  pan-=(e.clientX-lx)*.006;pitch=clamp(pitch-(e.clientY-ly)*.005,-1.17,1.16)
  lx=e.clientX;ly=e.clientY
 }
 view.onlostpointercapture=()=>lookID=null
 window.addEventListener('keydown',e=>{keys.add(e.code);if(e.code==='KeyF'&&!e.repeat)torch.click()})
 window.addEventListener('keyup',e=>keys.delete(e.code))
-window.addEventListener('blur',release)
+window.addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{release();last=performance.now()})
 function moveBody(dt,t){
  if(busy||mode==='lost'||mode==='won')return
- const k=name=>Number(keys.has(name))
+ if(cover>=0||leaving){route(dt);return}const k=name=>Number(keys.has(name))
  pan+=(k('ArrowLeft')-k('ArrowRight'))*dt*1.8
  pitch=clamp(pitch+dt*(k('ArrowUp')-k('ArrowDown')),-1.17,1.16)
  const x=stickX+k('KeyD')-k('KeyA'),y=stickY+k('KeyS')-k('KeyW'),m=Math.hypot(x,y)
  if(m<.07)return
  if(chasing)pan=0;let v=dt*(chasing?4.54:2.18)/Math.max(1,m)
- const nextZ=clamp(pz+v*(y*Math.cos(pan)-x*Math.sin(pan)),-12.76,.45)
- let limit=1.26
- if(active===10&&Math.abs(nextZ+4.08)<.97)limit=.39
- let nextX=clamp(px+v*(x*Math.cos(pan)+y*Math.sin(pan)),-1.26,limit)
- if(!chasing&&wraith.visible&&active!==14&&Math.hypot(nextX-wraith.position.x,nextZ-wraith.position.z)<.46&&Math.hypot(nextX-wraith.position.x,nextZ-wraith.position.z)<Math.hypot(px-wraith.position.x,pz-wraith.position.z))return; if(!chasing&&active===31&&Math.abs(nextZ+6.54)<.41&&Math.abs(nextX)<.62)return
+ let nextZ=clamp(pz+v*(y*Math.cos(pan)-x*Math.sin(pan)),-12.76,.45)
+ let nextX=clamp(px+v*(x*Math.cos(pan)+y*Math.sin(pan)),-3.81,3.81)
+ if(chasing)nextX=clamp(nextX,-1.35,1.35)
+ if(!fits(nextX,pz))nextX=px
+ if(!fits(nextX,nextZ))nextZ=pz
+ if(active===10&&Math.abs(nextZ+4.08)<.97)nextX=Math.min(nextX,.39)
+if(!chasing&&wraith.visible&&active!==14&&Math.hypot(nextX-wraith.position.x,nextZ-wraith.position.z)<.46&&Math.hypot(nextX-wraith.position.x,nextZ-wraith.position.z)<Math.hypot(px-wraith.position.x,pz-wraith.position.z))return; if(!chasing&&active===31&&Math.abs(nextZ+6.54)<.41&&Math.abs(nextX)<.62)return
  let distance=Math.hypot(nextX-px,nextZ-pz)
  if(Math.floor(walk/.82)!==Math.floor((walk+distance)/.82)&&on)voice(117+Math.random()*22,tAudio(),.16,.062,.015,43,'triangle')
  walk+=distance;px=nextX;pz=nextZ
@@ -582,7 +584,7 @@ const rooms=doors.map((d,i)=>{
  box(g,floorMat,0,-.04,-1,2.6,.08,2.4)
  box(g,ceiling,0,2.52,-1,2.6,.08,2.4)
  for(let s of [-1,1])box(g,green,s*1.22,1.25,-1,.09,2.6,2.4)
- const bed=cot(g);bed.position.set(-.34,0,-1.11)
+ const bed=cot(g);bed.position.set(-.72,0,-1.11)
  inscribe(g,'VACANT',0,1.85,-2.18)
  box(g,iron,.51,.53,-1.76,.47,1.05,.56)
  box(g,linen,.51,1.08,-1.76,.49,.05,.58)
@@ -592,17 +594,17 @@ const rooms=doors.map((d,i)=>{
 const secrets=group(rooms[0])
 const strange=[
  ['Someone stood beside the cot.',p=>patient(p,.29,-.91,1)],
- ['A head rested on the pillow.',p=>photoHead(group(p,-.3,1.1,-1.66),2,true)],
+ ['A head rested on the pillow.',p=>photoHead(group(p,-.7,1.1,-1.66),2,true)],
  ['The cabinet had fingers.',p=>claw(p,.46,1.22,-1.41,.64)],
  ['A patient hung upside down.',p=>{let b=patient(p,.16,-.81,3);b.position.y=2.52;b.rotation.z=Math.PI}],
  ['The vacancy sign read OCCUPIED.',p=>inscribe(p,'OCCUPIED',0,1.85,-2.14)],
- ['A face was watching from under the bed.',p=>photoHead(group(p,-.24,.34,-.37),0,true)],
- ['A hand protruded from the mattress.',p=>claw(p,-.32,1.09,-.81,.82)],
+ ['A face was watching from under the bed.',p=>photoHead(group(p,-.64,.34,-.37),0,true)],
+ ['A hand protruded from the mattress.',p=>claw(p,-.72,1.09,-.81,.82)],
  ['A second head grew out of the wall.',p=>photoHead(group(p,.27,1.52,-2.06),1,true)],
  ['A face hung above the doorway inside.',p=>photoHead(group(p,0,2.17,-.4),2,true)],
  ['The cabinet bore a warning.',p=>inscribe(p,'BEHIND YOU',.45,.83,-1.45)],
  ['Something reached down from the ceiling.',p=>claw(p,.11,2.11,-.73,.89).rotation.z=Math.PI],
- ['The pillow had teeth.',p=>{for(let j=-4;j<=4;j++)bone(p,pale,[j*.043-.32,.91,-1.55],[j*.043-.32,1.05-.003*j*j,-1.5],.021)}]
+ ['The pillow had teeth.',p=>{for(let j=-4;j<=4;j++)bone(p,pale,[j*.043-.72,.91,-1.55],[j*.043-.72,1.05-.003*j*j,-1.5],.021)}]
 ].map(([msg,fn],i)=>{changes[101+i]=msg;let g=group(secrets);fn(g);return g})
 const promptBar=document.createElement('div')
 promptBar.id='roomBar';H.append(promptBar)
@@ -610,16 +612,74 @@ let choices=[-1,1].map((s,j)=>{
  let b=document.createElement('button');promptBar.append(b)
  b.onclick=()=>openRoom(j);return b
 })
-function openRoom(j){
- if(busy||mode!=='play'||floor<6||chasing)return
- let i=doors.findIndex((d,n)=>n%2===j&&Math.abs(d.position.z-pz)<1.36)
- if(i<0)return
- if(checked.has(i)&&Math.abs(pan)>1){pan=pitch=0;return}checked.add(i);doors[i].userData.sealed.visible=false;rooms[i].visible=true
- pz=doors[i].position.z;px=0;pan=j?-Math.PI/2:Math.PI/2;pitch=-.14;release()
+let cover=-1,leaving=false,hiddenTime=0,eye=1.52,shockAt=-100,trap=0,triggered=new Set(),traps=[],savedLight=true
+const sideOf=i=>i%2?1:-1
+const nearDoor=j=>doors.findIndex((d,i)=>i%2===j&&Math.abs(d.position.z-pz)<1.36)
+const inside=()=>Math.abs(px)>1.36?nearDoor(+(px>0)):-1
+function unseal(i){
+ checked.add(i);doors[i].userData.sealed.visible=false;rooms[i].visible=true
  if(on)voice(202,tAudio(),.61,.11,.023,47,'triangle')
 }
+function openRoom(j){
+ if(busy||mode!=='play'||floor<6||cover>=0||leaving)return
+ if(inside()>=0){leaving=true;release();return}
+ const i=nearDoor(j)
+ if(i<0)return
+ if(!checked.has(i))unseal(i)
+ if(chasing){cover=i;savedLight=lampOn;hiddenTime=0;release();return}
+ if(Math.abs(pan)>1&&Math.sign(pan)===-sideOf(i)){pan=pitch=0;return}
+ pz=doors[i].position.z;px=0;pan=-sideOf(i)*Math.PI/2;pitch=-.14;release()
+}
+// Axis-separated collision in the corridor and local coordinates of each cell.
+function fits(x,z){
+ if(Math.abs(x)<=1.36)return true
+ const side=Math.sign(x),depth=Math.abs(x)-1.79
+ const i=doors.findIndex((d,n)=>sideOf(n)===side&&Math.abs(z-d.position.z)<1.04)
+ if(i<0||!checked.has(i)||panels[i].rotation.y<1.42||depth>2.01)return false
+ const cross=side*(z-doors[i].position.z)
+ if(depth<.34&&Math.abs(cross)>.36)return false
+ if(cross<-.095&&depth>-.03)return false
+ if(depth>1.29&&cross>.11&&cross<.93)return false
+ return true
+}
+function route(dt){
+ let i=cover>=0?cover:inside()
+ if(i<0){leaving=false;return}
+ const side=sideOf(i),z=doors[i].position.z
+ const step=(a,b)=>a+clamp(b-a,-dt*5.6,dt*5.6)
+ if(leaving){
+ if(Math.abs(px)>3.06)px=step(px,side*3.04)
+ else if(Math.abs(pz-z)>.001)pz=step(pz,z)
+ else px=step(px,0)
+ if(Math.abs(px)<=1.36){leaving=false;pan=pitch=0;release()}
+ return
+ }
+ if(Math.abs(pz-z)>.001)pz=step(pz,z)
+ else px=step(px,side*(panels[i].rotation.y<1.42?1.33:2.86))
+ pan+=clamp(side*Math.PI/2-pan,-dt*5,dt*5);pitch=0
+}
+const intruder=group(cam),masks=[0,1,2,3].map(n=>photoHead(intruder,n))
+intruder.visible=false
+function roomFright(t){
+ const i=inside()
+ if(!quiet&&!chasing&&!busy&&mode==='play'&&i>=0&&Math.abs(px)>2.25&&traps.includes(i)&&!triggered.has(i)){
+ triggered.add(i);shockAt=t;trap=(i+floor+palette)%4
+ if(on){voice(143,tAudio(),.48,.13,.028,42,'triangle');voice(720,tAudio()+.14,.36,.064,.028,112)}
+ }
+ let age=t-shockAt
+ intruder.visible=!quiet&&!chasing&&mode==='play'&&age>=0&&age<.83
+ if(!intruder.visible)return
+ masks.forEach((m,j)=>m.visible=j===trap)
+ let r=Math.min(1,age/[.29,.18,.35,.24][trap]),away=1-r
+ intruder.position.set([-.6,.12,.55,0][trap]*away,[.15,-.6,.05,.54][trap]*away,-.296-1.6*away*away-10*Math.max(0,age-.53)**2)
+ intruder.rotation.z=[-.39,.12,.48,3.12][trap]+.044*Math.sin(age*46)
+}
+
 window.addEventListener('keydown',e=>{if(!e.repeat&&['KeyQ','KeyE'].includes(e.code))openRoom(+(e.code==='KeyE'))})
 function resetNight(a){
+ cover=-1;leaving=false;eye=1.52;shockAt=-100;triggered.clear();intruder.visible=false
+ const candidates=[0,1,2,3,4,5];traps=Array.from({length:floor>=10?3:2},()=>pick(candidates))
+
  checked.clear();rooms.forEach((r,i)=>{r.visible=false;doors[i].userData.sealed.visible=true;panels[i].rotation.y=0})
  target=Math.floor(Math.random()*6);rooms[target].add(secrets)
  strange.forEach((o,i)=>o.visible=a===101+i)
@@ -631,7 +691,7 @@ function resetNight(a){
  promptBar.hidden=true
 }
 function locked(){
- if(chasing||armed||floor>=6&&checked.size<6){
+ if(leaving||chasing||armed||floor>=6&&checked.size<6){
  $('desc').textContent=chasing?'Pull DOWN or hold S to escape!':armed?'Walk past the middle doors before deciding.':'Inspect all six doors first. Walk near a pair and tap LEFT or RIGHT.'
  return true
  }
@@ -639,45 +699,56 @@ function locked(){
 }
 function patrol(dt,t){
  promptBar.hidden=true
+ roomFright(t)
+ eye+=clamp((cover>=0&&Math.abs(px)>2.38?.74:1.52)-eye,-dt*3,dt*3)
  if(mode!=='play'||busy)return
- if(floor>=6){
- checked.forEach(i=>panels[i].rotation.y=Math.min(1.54,panels[i].rotation.y+dt*4))
- if(!chasing)choices.forEach((b,j)=>{
- let i=doors.findIndex((d,n)=>n%2===j&&Math.abs(d.position.z-pz)<1.36)
- if(i<0)return
- promptBar.hidden=false
- b.textContent=(j?'RIGHT ':'LEFT ')+'0'+(i+1)+(checked.has(i)?' ✓':'')
- })
- }
- if(armed&&pz<threshold){
- armed=false;chasing=hunter.visible=true;release();pan=pitch=0
- hunter.position.set(0,0,pz-4.5);delay=.79;beat=0
- $('title').textContent='RUN TO THE LIFT'
- $('desc').textContent='Pull the stick DOWN or hold S. The chase does not count as a change.'
+ if(armed&&pz<threshold&&inside()<0){
+ armed=false;chasing=hunter.visible=true;pan=pitch=0
+ hunter.position.set(0,0,Math.max(-12.9,pz-4.5));delay=.93;beat=0
+ outageAt=ghostAt=10000
+ $('desc').textContent=floor>=6?'Pull DOWN to sprint. Tap HIDE by a door to take cover.':'Pull DOWN or hold S to sprint to the lift.'
  tone(72)
  }
- if(chasing){
- promptBar.hidden=true;pan=pitch=0;delay-=dt
+ if(floor>=6){
+ checked.forEach(i=>panels[i].rotation.y=Math.min(1.54,panels[i].rotation.y+dt*5))
+ if(cover<0&&!leaving)choices.forEach((b,j)=>{
+ const i=nearDoor(j),room=inside()
+ b.hidden=room>=0&&j===1
+ if(room>=0){b.textContent='EXIT ROOM';promptBar.hidden=false;return}
+ if(i<0)return
+ promptBar.hidden=false
+ b.textContent=(chasing?'HIDE ':'')+(j?'RIGHT':'LEFT')+(chasing?'':' 0'+(i+1)+(checked.has(i)?' ✓':''))
+ })
+ }
+ if(!chasing){
+ if(floor>=6)$('title').textContent=inside()>=0?'Room 0'+(inside()+1):checked.size===6?'Has anything changed?':'Inspect rooms  ·  '+checked.size+' / 6'
+ return
+ }
+ if(cover<0)pan=pitch=0
+ const safe=cover>=0&&Math.abs(px)>2.38
+ if(safe){hiddenTime+=dt;lampOn=false;torch.textContent='HIDDEN'}
+ delay-=dt
  if(delay<0)hunter.position.z+=dt*(2.82+floor*.12)
- hunter.position.x=px+.12*Math.sin(t*8)
+ hunter.position.x+=clamp((cover>=0?0:px*.7)-hunter.position.x,-dt*2,dt*2)
  const stride=Math.sin(14*t)
  hunt.legs.forEach((o,i)=>{o.rotation.x=(i?1:-1)*stride*.82;hunt.arms[i].rotation.x=-o.rotation.x-.61})
  hunt.body.position.y=.97+.086*Math.abs(stride);hunt.body.rotation.x=.35
  hunt.head.rotation.x=-.31;hunt.head.rotation.z=.2*stride
  beat-=dt
  if(beat<=0){beat=.34-floor*.009;if(on)voice(95,tAudio(),.21,.15,.014,32,'triangle')}
- $('title').textContent='↓ RUN   '+Math.ceil(.1-pz)+' m'
- if(pz>=.1){
- chasing=hunter.visible=false;release();tone(660)
- $('title').textContent='Back in the lift'
- $('desc').textContent=floor>=6?'Finish checking all six rooms. Ignore the chase.':'Ignore the chase. Was the hall different?'
- }else if(pz-hunter.position.z<.83){
- chasing=hunter.visible=false;armed=false
+ $('title').textContent=safe?'Stay silent…':cover>=0?'Taking cover…':'↓ RUN   '+Math.max(0,Math.ceil(.1-pz))+' m'
+ if(pz>=.1||safe&&hunter.position.z>pz+2&&hiddenTime>1.4){
+ if(safe){
+ lampOn=savedLight;torch.textContent=lampOn?'LIGHT ON':'LIGHT OFF';triggered.add(cover)
+ }
+ cover=-1;chasing=hunter.visible=false;release();tone(660)
+ $('title').textContent=safe?'It passed':'Back in the lift'
+ $('desc').textContent=floor>=6?'Finish checking the rooms. Brief scares do not count.':'Ignore the chase. Was the hall different?'
+ }else if(!safe&&pz-hunter.position.z<.83){
+ chasing=hunter.visible=false;armed=false;cover=-1
  caughtNow=true;decide(!anomaly);caughtNow=false
  }
- }else if(floor>=6)$('title').textContent=checked.size===6?'Has anything changed?':'Inspect rooms  ·  '+checked.size+' / 6'
 }
-
 
 function resetWalk(a){resetNight(a);watcher=-11.7;heard=false;
  release();px=pan=pitch=walk=0;pz=.38;resetClues(a)
@@ -700,7 +771,7 @@ function atmosphere(t,u,delta){
  beam.target.position.copy(cam.position).add(new V(0,0,-6).applyQuaternion(cam.quaternion))
  beam.intensity=lampOn?23:0
  const surprise=u-ghostAt
- const ambush=!chasing&&mode==='play'&&surprise>=0&&surprise<.56&&!quiet
+ const ambush=inside()<0&&!chasing&&mode==='play'&&surprise>=0&&surprise<.56&&!quiet
  if(ambush&&shock!==ghostAt){shock=ghostAt;if(on)voice(419,tAudio(),.4,.085,.016,49,'triangle')}
  const kill=delta>=0&&delta<1.56&&!quiet
  hunted.visible=kill||ambush;hall.visible=!kill||delta<.075||delta>1.35;scene.background=night;H.classList.toggle('attack',kill);if(kill)R.domElement.style.filter='';
@@ -742,11 +813,11 @@ for(let j=0;j<4;j++){
 }
 function animate(ms){
  requestAnimationFrame(animate)
- if(document.hidden||ms-last<30)return
+ if(document.hidden||ms-last<15)return
  const dt=Math.min(.08,(ms-last)*.001);last=ms
  const t=ms*.001,u=t-born,a=active,delta=t-panic,scaring=delta<1.43&&!quiet
  moveBody(dt,t)
- patrol(dt,t);cam.position.set(px,1.52+(quiet?0:.016*Math.sin(7*walk)+.009*Math.sin(t*2)),pz)
+ patrol(dt,t);cam.position.set(px,eye+(quiet?0:.016*Math.sin(7*walk)+.009*Math.sin(t*2)),pz)
  cam.rotation.set(pitch-.04,pan,a===34?Math.PI:0,'YXZ')
  atmosphere(t,u,delta)
  shadow.visible=wraith.visible&&a!==14&&a!==24
@@ -1022,7 +1093,7 @@ function next(){
  mode='play'
  anomaly=run[floor]
  draw(anomaly)
- show(['DUSK','MIDNIGHT','NIGHTMARE'][Math.min(2,Math.floor(floor/4))]+' / '+(floor+1),'Has anything changed?',space?''+(floor>=6?'Open all six doors. Each room should have an empty cot, cabinet and VACANT sign. Tap again to face forward.':chaseFloors.includes(floor)?'Walk past the middle doors. If chased, pull DOWN to run. Ignore the chase.':'Retreat for changes. Ignore brief outages and visions.')+'':'Retreat for changes. Advance if unchanged.','↑ ADVANCE')
+ show(['DUSK','MIDNIGHT','NIGHTMARE'][Math.min(2,Math.floor(floor/4))]+' / '+(floor+1),'Has anything changed?',space?''+(floor>=6?'Tap a door and walk forward. Expect a cot, cabinet and VACANT sign. Ignore brief scares. Hide by doors during chases.':chaseFloors.includes(floor)?'Walk past the middle doors. If chased, pull DOWN to run. Ignore the chase.':'Retreat for changes. Ignore brief outages and visions.')+'':'Retreat for changes. Advance if unchanged.','↑ ADVANCE')
 }
 function move(fn){
  busy=true;$('hall').className='shut';tone(110)
