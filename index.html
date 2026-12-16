@@ -1,0 +1,114 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Elevator 13</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#080a0b;color:#fae8c2;font:15px Georgia,serif;display:grid;place-items:center;height:100vh;height:100dvh}
+main{width:min(100%,60vh);height:100%;min-height:0;background:#121617;display:flex;flex-direction:column;overflow:hidden}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:12px 5%;font:bold 14px monospace;letter-spacing:2px;border-bottom:1px solid #896b46}
+button{background:#202623;border:1px solid #957449;color:inherit;font:bold 13px monospace;letter-spacing:1px;padding:0 10px;height:48px;border-radius:4px;cursor:pointer}
+button:active{filter:brightness(1.5)}
+#sound{height:40px;font-size:11px}
+section{flex:1;position:relative;overflow:hidden;min-height:0}
+svg{display:block;width:100%;height:100%}
+section:before,section:after{content:"";position:absolute;z-index:2;top:0;bottom:0;width:50.2%;background:linear-gradient(90deg,#161819,#534937,#282825,#14191a);border:1px solid #8b7246;transition:transform .35s}
+section:before{left:0;transform:translateX(-102%)}section:after{right:0;transform:translateX(102%)}
+section.shut:before,section.shut:after{transform:none}
+footer{text-align:center;padding:14px 5% max(16px,env(safe-area-inset-bottom));border-top:1px solid #896b46}
+small{color:#deb478;font:12px monospace;letter-spacing:2px}
+h1{font-weight:400;letter-spacing:2px;margin:6px 0;font-size:clamp(21px,3.4vh,32px)}
+p{margin:6px auto 14px;line-height:1.35;max-width:340px;color:#d1cec1}
+nav button{flex:1}#yes{background:#edc787;color:#201b12} [hidden]{display:none}
+@media(max-height:540px){main{width:100%;display:grid;grid-template-columns:50% 50%;grid-template-rows:auto 1fr}header{grid-column:2}section{grid-area:1/1/3/2}footer{align-self:center}}
+#apk{display:block;color:#edc787;padding:13px 0;font: bold 14px system-ui}#apk[hidden]{display:none}</style>
+<main><header><span id=status></span><button id=sound>SOUND OFF</button></header><section id=hall></section><footer><small id=tag></small><h1 id=title></h1><p id=desc></p><nav><button id=no>↓ RETREAT</button><button id=yes></button></nav><a id="apk" href="./Elevator13.apk" download="Elevator13.apk">↓ Download Android APK · 84 KB</a></footer></main>
+<script>
+const $=id=>document.getElementById(id),repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
+const changes=['','The clock showed nine instead of three.','The exit sign read STAY.','Someone stood beneath the clock.','The carpet turned blue.','The west door vanished.','The portrait opened an eye.','The ceiling lost a light.','The clock disappeared.','A second moon appeared.','The east door was ajar.','Footprints crossed the rug.','The exit sign went dark.','The mountains hung upside down.']
+function draw(a){
+const rect=(x,y,w,h,c,s='none')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" stroke="'+s+'"/>'
+const lamp=(x,y,r)=>'<g transform="translate('+x+' '+y+') scale('+r+')"><circle r="90" fill="url(#glow)"/>'+rect(-17,-5,34,10,'#fff6cc','#cda561')+'</g>'
+$('hall').innerHTML=`<svg viewBox="0 0 400 500" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="wall"><stop stop-color="#142323"/><stop offset=".5" stop-color="#547168"/><stop offset="1" stop-color="#142323"/></linearGradient>
+<linearGradient id="floor" x2="0" y2="1"><stop stop-color="#d6ad78"/><stop offset="1" stop-color="#302520"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffce73" stop-opacity=".62"/><stop offset="1" stop-color="#ffce73" stop-opacity="0"/></radialGradient>
+<radialGradient id="shade" r=".67"><stop offset=".4" stop-opacity="0"/><stop offset="1" stop-opacity=".85"/></radialGradient>
+<pattern id="paper" width="16" height="30" patternUnits="userSpaceOnUse"><path d="M8 1L15 15 8 29 1 15Z" stroke="#e4cf91" fill="none" opacity=".14"/></pattern>
+<g id="side"><path d="M0 264L135 265V331L0 464" fill="#211b18" stroke="#bb955d" stroke-width="4"/>
+<path d="M0 0L135 145M0 15L135 151M0 442L135 324" stroke="#957049" stroke-width="4"/>
+${[0,1,2].map(i=>lamp(20+i*44,176+i*9,.75-i*.15)).join('')}</g>
+<g id="door"><path d="M39 416V121L87 161V377Z" fill="#281a17" stroke="#b89055" stroke-width="4"/><path d="M48 390V147L79 169V365Z" fill="none" stroke="#744732" stroke-width="3"/><circle cx="75" cy="274" r="5" fill="#ffc574"/></g>
+</defs>
+${rect(0,0,400,500,'url(#wall)')+rect(0,0,400,500,'url(#paper)')}
+<path d="M0 0H400L265 145H135Z" fill="#202b2b"/>
+<path d="M0 464L135 331H265L400 464V500H0Z" fill="url(#floor)"/>
+${[340,355,379,413,460].map(y=>rect(0,y,400,1,'#392e23')).join('')}
+<path d="M157 331H243L333 500H67Z" fill="${a===4?'#144b80':'#751e24'}" stroke="#e3a761" stroke-width="4"/>
+<path d="M164 331L87 500M236 331L313 500" stroke="#e3a761" stroke-width="2"/>
+${repeat(7,i=>'<path transform="translate(200 '+(338+i*i*4)+') scale('+(.25+i*.17)+')" d="M-34 0L0 -9 34 0 0 9Z" fill="none" stroke="#ce9253"/>')}
+<use href="#side"/><use href="#side" transform="translate(400) scale(-1 1)"/>
+${a===5?'':'<use href="#door"/>'}
+${a===10?'<path d="M361 416V121L313 161V377Z" fill="black" stroke="#cdad70"/><path d="M361 416V121L340 141V397Z" fill="#45271c"/>':'<use href="#door" transform="translate(400) scale(-1 1)"/>'}
+${lamp(200,44,1.9)+(a===7?'':lamp(200,97,1))+lamp(200,128,.55)}
+${rect(135,145,130,186,'#42554d','#b18955')+rect(136,266,128,64,'#2e211a','#bb935b')}
+${a===12?'':rect(173,151,54,19,'#075447','#8de5b0')+'<text x="200" y="165" text-anchor="middle" fill="#bcffd9" font-family="monospace" font-size="14">'+(a===2?'STAY':'EXIT')+'</text>'}
+${a===8?'':`<circle cx="200" cy="199" r="20" fill="#ecd8ab" stroke="#392419" stroke-width="4"/><path d="M200 183V199h${a===1?-13:13}" stroke="#251b17" stroke-width="3" fill="none"/>`}
+${rect(158,229,84,61,'#271c16','#edbe70')+rect(163,234,74,51,'#244349','#b98c55')}
+<circle cx="214" cy="249" r="10" fill="#ffe6ab"/>${a===9?'<circle cx="182" cy="249" r="9" fill="#ffe6ab"/>':''}
+<path transform="${a===13?'translate(0 519) scale(1 -1)':''}" d="M164 284V269L184 244 209 273 224 258 236 276V284Z" fill="#0b1a20"/>
+${a===6?'<path d="M165 260Q200 227 235 260Q200 293 165 260" fill="#ffeece"/><circle cx="200" cy="260" r="14" fill="#751a12"/><circle cx="200" cy="260" r="7"/>':''}
+${a===3?'<ellipse cx="200" cy="239" rx="11" ry="15"/><path d="M180 335L183 258Q200 240 217 258L220 335Z"/><path stroke="white" d="M194 239h3m6 0h3"/>':''}
+${a===11?repeat(6,i=>'<ellipse cx="'+(172+i*12)+'" cy="'+(365+i*15)+'" rx="6" ry="12" transform="rotate(-24 '+(172+i*12)+' '+(365+i*15)+')"/>'):''}
+${rect(0,0,400,500,'url(#shade)')}
+</svg>`
+}
+let floor=0,best=0,mode='intro',anomaly=0,deck=[],busy=false,audio,on=false
+try{best=Number(localStorage.best)||0}catch{}
+function tone(freq){
+ if(!on)return
+ const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
+ osc.frequency.value=freq;gain.gain.value=.12;gain.gain.exponentialRampToValueAtTime(.001,t+.85)
+ osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+.9)
+}
+$('sound').onclick=()=>{
+ audio ||= new AudioContext();audio.resume();on=!on;$('sound').textContent=on?'SOUND ON':'SOUND OFF';tone(440)
+}
+function show(tag,title,desc,button){document.getElementById("apk").hidden=mode==="play";
+ $('status').textContent='F '+String(floor).padStart(2,'0')+' / 13'
+ $('tag').textContent=tag+'  ·  BEST '+best
+ $('title').textContent=title;$('desc').textContent=desc
+ $('no').hidden=mode!=='play';$('yes').textContent=button
+}
+function intro(){
+ floor=0;mode='intro';draw(0)
+ show('REFERENCE FLOOR','ELEVATOR 13','Memorize this hallway. Advance if it looks the same. Retreat if anything changes. Get 13 right in a row.','PLAY IN BROWSER  →')
+}
+function next(){
+ mode='play'
+ if(!deck.length)deck=Array.from({length:13},(_,i)=>i+1)
+ anomaly=Math.random()<.56?deck.splice(Math.floor(Math.random()*deck.length),1)[0]:0
+ draw(anomaly)
+ show('INSPECTION '+(floor+1),'Has anything changed?','Retreat for a change. Advance for the original hallway.','↑ ADVANCE')
+}
+function move(fn){
+ busy=true;$('hall').className='shut';tone(110)
+ setTimeout(()=>{fn();$('hall').className='';tone(660);setTimeout(()=>busy=false,370)},390)
+}
+function decide(retreat){
+ if(busy)return
+ if(mode==='intro')return move(next)
+ if(mode!=='play')return move(intro)
+ if(Boolean(anomaly)!==retreat){
+  mode='lost';tone(65);floor=0
+  show('RETURNED TO LOBBY','The lift descends',changes[anomaly]||'Nothing changed. This was the original hallway.','REVIEW THE HALL')
+  return
+ }
+ floor++;best=Math.max(best,floor);try{localStorage.best=best}catch{}
+ if(floor===13){
+  mode='won';tone(880);show('FLOOR 13','You escaped','The doors open onto an empty street. Behind you, the lift calls itself back down.','PLAY AGAIN')
+ }else move(next)
+}
+$('yes').onclick=()=>decide(false);$('no').onclick=()=>decide(true)
+intro()
+</script></html>
+
